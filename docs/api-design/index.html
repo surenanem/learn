@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API design practice questions</title>
+<meta name="claude:search" content="A study page of practice questions and answers on API design for Java and Spring Boot developers. Readers filter by topic and level, search, reveal answers, mark cards as known and run a random quiz. It looks like a deck of index cards on a clean white page with a green accent, similar to a flashcard or interview-prep site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exam-prep, confident.
+   IDEA: a deck of ruled index cards you flip through before an interview.
+   PICTURE: the live card deck itself, with a progress strip as its header.
+   COLOUR/TYPE: white, ink, signal green band; Space Grotesk titles, Inter body.
+   LAYOUT: green title band with progress, sticky filter bar, one column of cards. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f5ee);--mute:light-dark(#555a63,#9fb8aa);--green:#00a862;--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#dfe5e2,#1d3a2b);--card:light-dark(#ffffff,#0b1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;text-wrap:balance;line-height:1.1;margin:0}
+code{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--mist);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--mist);padding:12px;border-radius:8px;font:13.5px/1.45 ui-monospace,Menlo,Consolas,monospace}
+pre code{background:none;padding:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--green);color:#04130b;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(22px,3vw,36px)}
+.hero .in{max-width:1000px;margin:0 auto;display:grid;gap:18px}
+.hero h1{font-size:clamp(32px,5.5vw,52px);font-weight:700}
+.hero p{margin:0;max-width:62ch;font-size:17px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end}
+.stat b{display:block;font:700 clamp(28px,4vw,40px)/1 "Space Grotesk",sans-serif}
+.stat span{font-size:14px}
+.meter{height:12px;background:rgba(4,19,11,.18);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#04130b;transition:width .4s}
+</style>
+<header class="hero"><div class="in">
+  <h1>API design practice questions</h1>
+  <p>Questions and answers drawn from the API Design Masterclass for Java and Spring Boot developers, using the Order Management API as the running example. Read the question, answer it out loud, then reveal.</p>
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>questions</span></div>
+    <div class="stat"><b id="sKnown">0</b><span>marked known</span></div>
+    <div class="stat"><b id="sShown">0</b><span>in this view</span></div>
+  </div>
+  <div class="meter" aria-label="Progress"><i id="bar"></i></div>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.bar .in{max-width:1000px;margin:0 auto;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);cursor:pointer;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=search],select{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+input[type=search]{flex:1 1 220px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--card);cursor:pointer;font-weight:600;font-size:15px}
+.btn.primary{background:var(--green);border-color:var(--green);color:#04130b}
+@media(max-width:600px){.bar{position:static}}
+</style>
+<nav class="bar" aria-label="Filters"><div class="in">
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <input type="search" id="q" placeholder="Search questions and answers" aria-label="Search">
+    <select id="lvl" aria-label="Level">
+      <option value="">All levels</option><option>Basic</option><option>Intermediate</option><option>Advanced</option>
+    </select>
+    <select id="st" aria-label="Status">
+      <option value="">All cards</option><option value="todo">Not known yet</option><option value="known">Known</option>
+    </select>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="quizBtn">Quiz me (random)</button>
+    <button class="btn" id="toggleAll">Show all answers</button>
+    <button class="btn" id="reset">Reset progress</button>
+  </div>
+</div></nav>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:24px max(5vw,16px) 60px}
+.sec{margin:28px 0 12px;font-size:24px}
+.sec small{font:500 14px Inter,sans-serif;color:var(--mute);margin-left:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+.card.known{border-color:var(--green)}
+.qh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px 16px 12px;cursor:pointer;width:100%;text-align:left;background:none;border:0}
+.num{font:700 14px/1.9 "Space Grotesk",sans-serif;color:var(--green);white-space:nowrap}
+.qt{font-weight:600;font-size:17px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.ans{display:none;padding:4px 16px 16px 16px;border-top:1px dashed var(--line);background:linear-gradient(var(--mist),transparent 60px)}
+.card.open .ans{display:block}
+.ans p,.ans ul{margin:10px 0}
+.ans ul{padding-left:20px}
+.ans table{border-collapse:collapse;font-size:14px;margin:10px 0;width:100%}
+.ans td,.ans th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 14px}
+.mini{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
+.mini.on{background:var(--green);border-color:var(--green);color:#04130b;font-weight:600}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+.note{color:var(--mute);font-size:14px;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+<main id="list"></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.show{display:flex}
+.qz{background:var(--bg);border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:24px;border-top:8px solid var(--green)}
+.qz h2{font-size:clamp(22px,3.4vw,30px);margin:8px 0 16px}
+.qz .meta{color:var(--mute);font-size:14px}
+.qz .ans{display:none;border:0;padding:0;background:none}
+.qz.rev .ans{display:block}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Quiz">
+  <div class="qz" id="qz">
+    <div class="meta" id="qMeta"></div>
+    <h2 id="qQ"></h2>
+    <div class="ans" id="qA"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="qRev">Reveal answer</button>
+      <button class="btn" id="qKnow">I knew it</button>
+      <button class="btn" id="qNext">Next question</button>
+      <button class="btn" id="qClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const S = {
+L:"API lifecycle", F:"Design foundations", H:"HTTP & REST", M:"Modeling & describing",
+P:"Sketching & prototyping", B:"Spring Boot build", T:"Testing", J:"Security & JWT",
+D:"CI/CD & deployment", V:"Compatibility & versioning", R:"Deprecation & retirement", X:"Scenarios & interview"
+};
+const B="Basic",I="Intermediate",A="Advanced";
+const Q = [
+// Lifecycle
+["L",B,"What are the five phases of the API lifecycle covered in the course?",`<ol><li><b>Design foundations</b> – business requirements, customer needs, API-first, REST.</li><li><b>Modeling and describing</b> – API stories, state diagrams, specifications.</li><li><b>Building and prototyping</b> – sketches, prototypes, production build.</li><li><b>Testing, security and deployment</b> – happy/sad paths, JWT, CI/CD.</li><li><b>Lifecycle management</b> – backward compatibility, versioning, retirement.</li></ol>`],
+["L",I,"Why treat an API as having a lifecycle rather than as a one-time deliverable?",`<p>Once published, an API becomes a contract other teams depend on, often for years. Thinking in a lifecycle forces you to plan for change (versioning, compatibility, regression tests) and for the end (deprecation, data recovery, 410 Gone) instead of only for the first release.</p>`],
+["L",I,"Which lifecycle phase is the most expensive to get wrong, and why?",`<p>Design. A poor contract is cheap to fix before consumers exist and very expensive after, because every change then risks breaking clients. This is why the course pushes API-first design, stories and prototypes before production code.</p>`],
+
+// Foundations
+["F",B,"What is the first principle of API design from the course?",`<p>An API exists to <b>solve a business problem</b>, not simply to expose database operations. Start from user needs, not from Java classes or tables.</p>`],
+["F",B,"Map the Order Management business requirements to API capabilities.",`<table><tr><th>Requirement</th><th>Capability</th></tr><tr><td>Create order</td><td><code>POST /orders</code></td></tr><tr><td>View order</td><td><code>GET /orders/{orderId}</code></td></tr><tr><td>List orders</td><td><code>GET /orders</code></td></tr><tr><td>Cancel order</td><td><code>POST /orders/{orderId}/cancellation</code></td></tr><tr><td>Update status (admin)</td><td><code>PATCH /orders/{orderId}</code></td></tr></table>`],
+["F",I,"Why is “expose every table as a CRUD endpoint” a weak API design?",`<ul><li>Leaks the internal data model, so any schema change breaks consumers.</li><li>Pushes business rules (e.g. “cannot cancel after shipment”) onto clients.</li><li>Produces chatty APIs that need many calls for one user task.</li><li>Ignores who the consumers are and what they actually need.</li></ul>`],
+["F",B,"What is API-first development?",`<p>Designing and agreeing the API contract (usually an OpenAPI spec) <b>before</b> writing the implementation. The contract then drives server code, client code, mocks and tests.</p>`],
+["F",I,"Compare API-first and code-first.",`<table><tr><th>API-first</th><th>Code-first</th></tr><tr><td>Contract agreed early</td><td>Contract discovered from code</td></tr><tr><td>Parallel front-end/back-end work against mocks</td><td>Consumers wait for the implementation</td></tr><tr><td>Early consumer feedback</td><td>Feedback arrives late</td></tr><tr><td>Easier governance and consistency</td><td>Higher risk of inconsistent APIs</td></tr></table><p>Recommendation for enterprise systems: API-first.</p>`],
+["F",A,"When might code-first still be acceptable?",`<p>For small internal services with one consumer owned by the same team, quick spikes, or when generating the spec from annotations (springdoc) is good enough. Even then, review the generated spec as a contract before others depend on it.</p>`],
+["F",I,"Who are the typical consumers of the Order Management API, and why identify them?",`<p>Customers (via web/mobile apps), administrators, and other systems (billing, shipping, reporting). Each needs different operations, permissions, data shapes and SLAs; identifying them drives resource design, scopes and versioning decisions.</p>`],
+
+// HTTP & REST
+["H",B,"Differentiate HTTP, the Web and REST.",`<ul><li><b>HTTP</b> – the communication protocol (methods, status codes, headers).</li><li><b>Web</b> – common practices for links, resources and representations.</li><li><b>REST</b> – an architectural style defined by constraints for distributed systems.</li></ul>`],
+["H",B,"Name the REST constraints mentioned in the course.",`<p>Resource-oriented design (client–server), stateless communication, cacheability, a uniform interface and a layered system. (Fielding also lists optional code-on-demand.)</p>`],
+["H",B,"What does each common HTTP method do?",`<table><tr><td>GET</td><td>Retrieve</td></tr><tr><td>POST</td><td>Create or start an action</td></tr><tr><td>PUT</td><td>Replace a resource entirely</td></tr><tr><td>PATCH</td><td>Partial update</td></tr><tr><td>DELETE</td><td>Remove a resource</td></tr></table>`],
+["H",I,"Which HTTP methods are safe and which are idempotent?",`<p><b>Safe</b> (no state change): GET, HEAD, OPTIONS. <b>Idempotent</b> (repeating gives the same result): GET, HEAD, OPTIONS, PUT, DELETE. <b>POST</b> and <b>PATCH</b> are not guaranteed idempotent.</p>`],
+["H",I,"PUT vs PATCH – what is the difference?",`<p>PUT replaces the whole representation; missing fields are treated as removed/defaulted. PATCH applies a partial change (JSON Merge Patch or JSON Patch). PUT is idempotent; PATCH may not be.</p>`],
+["H",I,"What does “stateless” mean in REST?",`<p>Each request carries everything the server needs to process it (e.g. a bearer token). The server keeps no client session between requests, which makes horizontal scaling and load balancing simple.</p>`],
+["H",B,"Which status code for a successful create, and what header should accompany it?",`<p><code>201 Created</code> with a <code>Location</code> header pointing to the new resource, e.g. <code>Location: /api/v1/orders/1001</code>, and usually the created representation in the body.</p>`],
+["H",I,"When would you use 200, 202 and 204?",`<ul><li><b>200 OK</b> – success with a body.</li><li><b>202 Accepted</b> – request accepted for asynchronous processing.</li><li><b>204 No Content</b> – success with no body (e.g. a DELETE).</li></ul>`],
+["H",I,"400 vs 422 vs 409 – when do you use each?",`<ul><li><b>400</b> – malformed or invalid request (bad JSON, failed validation).</li><li><b>422</b> – syntactically valid but semantically unprocessable (some teams prefer this for validation).</li><li><b>409 Conflict</b> – request conflicts with resource state, e.g. cancelling an already shipped order.</li></ul>`],
+["H",B,"401 vs 403?",`<p><b>401 Unauthorized</b> – not authenticated (missing/invalid/expired token). <b>403 Forbidden</b> – authenticated, but not permitted to do this.</p>`],
+["H",I,"Good resource naming conventions?",`<ul><li>Plural nouns: <code>/orders</code>, <code>/orders/{id}/items</code>.</li><li>No verbs in paths for CRUD; let methods express the action.</li><li>Lowercase, hyphenated, consistent.</li><li>Shallow nesting (one or two levels).</li><li>Filtering, sorting, paging as query params: <code>?status=NEW&amp;page=0&amp;size=20&amp;sort=createdAt,desc</code>.</li></ul>`],
+["H",A,"Why model cancellation as POST /orders/{id}/cancellation instead of DELETE /orders/{id}?",`<p>Cancelling does not remove the order; it changes its state and the record must be kept for audit, refunds and history. Modelling it as creating a “cancellation” sub-resource (or an action) keeps semantics honest, allows a body (reason), and lets the server return 409 if the state forbids it.</p>`],
+["H",A,"What is HATEOAS and how could it help the order API?",`<p>Hypermedia as the engine of application state: responses include links to allowed next actions. A NEW order could include <code>cancel</code> and <code>pay</code> links; a SHIPPED order would not include <code>cancel</code>. Clients follow links instead of hard-coding state rules. Spring HATEOAS supports this.</p>`],
+["H",I,"How do you make a GET response cacheable?",`<p>Use <code>Cache-Control</code> (max-age, private/public), and validators such as <code>ETag</code> or <code>Last-Modified</code>, so clients can send <code>If-None-Match</code> and receive <code>304 Not Modified</code>.</p>`],
+["H",I,"How should a list endpoint handle large collections?",`<p>Paginate (offset/page or cursor-based), cap page size, support filtering and sorting, and return paging metadata (total, next link or cursor). Cursor paging is more stable for large, changing datasets.</p>`],
+
+// Modeling
+["M",B,"What three design artifacts does the course introduce?",`<p>The <b>API story</b>, the <b>API diagram</b> (state transitions) and the <b>API description</b> (ALPS / OpenAPI).</p>`],
+["M",B,"What is an API story? Give the order example.",`<p>A short narrative of what the API should accomplish. “As a customer, I want to create an order containing multiple products so I can purchase through the online store. After placing it I want to see its status and cancel it if it has not shipped.”</p>`],
+["M",B,"What four things do you extract from an API story?",`<ul><li><b>Actors</b> – Customer, Administrator.</li><li><b>Data</b> – Order, Product, Customer.</li><li><b>Actions</b> – Create, Retrieve, Cancel, Update.</li><li><b>Business rules</b> – an order cannot be cancelled after shipment.</li></ul>`],
+["M",I,"Describe the order state transitions.",`<table><tr><th>From</th><th>Action</th><th>To</th></tr><tr><td>NEW</td><td>Confirm payment</td><td>CONFIRMED</td></tr><tr><td>NEW</td><td>Cancel</td><td>CANCELLED</td></tr><tr><td>CONFIRMED</td><td>Ship</td><td>SHIPPED</td></tr><tr><td>CONFIRMED</td><td>Cancel (if eligible)</td><td>CANCELLED</td></tr><tr><td>SHIPPED</td><td>Deliver</td><td>DELIVERED</td></tr></table>`],
+["M",I,"What key question does a state-transition diagram answer?",`<p>“What actions are allowed from each state?” Answering it prevents invalid operations such as shipping a cancelled order or cancelling a delivered one.</p>`],
+["M",A,"How would you enforce state transitions in Java?",`<pre><code>enum OrderStatus {
+  NEW, CONFIRMED, SHIPPED, DELIVERED, CANCELLED;
+  boolean canMoveTo(OrderStatus next) {
+    return switch (this) {
+      case NEW -> next == CONFIRMED || next == CANCELLED;
+      case CONFIRMED -> next == SHIPPED || next == CANCELLED;
+      case SHIPPED -> next == DELIVERED;
+      default -> false;
+    };
+  }
+}</code></pre><p>The service checks <code>canMoveTo</code> and throws a domain exception mapped to <b>409 Conflict</b>. Spring Statemachine is an option for complex flows.</p>`],
+["M",B,"What is ALPS?",`<p>Application-Level Profile Semantics: a technology-agnostic way to describe the meaning of an API – its data properties and actions – independent of HTTP paths or formats.</p>`],
+["M",I,"ALPS vs OpenAPI?",`<table><tr><th>ALPS</th><th>OpenAPI</th></tr><tr><td>Semantic meaning</td><td>Interface contract</td></tr><tr><td>Technology-agnostic</td><td>HTTP-focused</td></tr><tr><td>Actions and properties</td><td>Paths, methods, schemas, responses</td></tr><tr><td>Conceptual design</td><td>Implementation and docs</td></tr></table>`],
+["M",B,"What role does an OpenAPI document play?",`<p>It is the <b>contract</b> between API providers and consumers: paths, operations, parameters, schemas, responses and security. It drives docs (Swagger UI), mocks, code generation and contract tests.</p>`],
+
+// Prototyping
+["P",B,"Differentiate sketching, prototyping and production building.",`<ul><li><b>Sketching</b> – quick, disposable exploration of options.</li><li><b>Prototyping</b> – a detailed, testable representation of the API (usually OpenAPI + mock).</li><li><b>Production</b> – implement the approved design with a consistent framework.</li></ul>`],
+["P",B,"Which sketching tools does the course mention?",`<p>API Blueprint and simple Markdown-based API sketches.</p>`],
+["P",I,"Why should sketches be disposable?",`<p>So that you explore several approaches cheaply without emotional or technical commitment. If throwing one away hurts, you invested too much too early.</p>`],
+["P",I,"What should an API prototype explore?",`<p>Request/response structures, required vs optional fields, error responses, HTTP status codes, authentication requirements and validation rules.</p>`],
+["P",I,"What should prototype validation catch for the create-order request?",`<p>Missing <code>customerId</code>, empty or missing <code>items</code>, quantity ≤ 0, unknown <code>productId</code> or invalid customer identifiers – all before production code exists.</p>`],
+["P",A,"How do you turn an OpenAPI prototype into something consumers can try?",`<p>Generate a mock server (Prism, WireMock, Postman mock servers) from the spec, publish Swagger UI, and let consumers call it. Collect feedback, adjust the spec, then generate server interfaces with OpenAPI Generator (spring generator, <code>interfaceOnly</code>).</p>`],
+["P",I,"What does a good OpenAPI error response schema look like?",`<p>A consistent structure for all errors – ideally RFC 7807 / 9457 Problem Details: <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code>, plus field-level errors. Spring 6 supports <code>ProblemDetail</code> natively.</p>`],
+
+// Spring Boot
+["B",B,"Describe the standard layered structure of order-service.",`<p><code>controller</code> (HTTP), <code>service</code> (business logic), <code>repository</code> (persistence), <code>entity</code> (JPA), <code>dto</code> (request/response), <code>exception</code> (GlobalExceptionHandler), <code>security</code> (SecurityConfig).</p>`],
+["B",B,"What are the responsibilities of controller, service and repository?",`<p>Controller handles HTTP: mapping, validation, status codes. Service holds business rules and transactions. Repository handles persistence. This separation keeps code consistent, testable and maintainable.</p>`],
+["B",I,"Why use DTOs instead of returning JPA entities?",`<ul><li>Decouples the API contract from the database schema.</li><li>Avoids leaking internal fields and lazy-loading problems.</li><li>Lets the contract stay stable while the entity evolves.</li><li>Allows request-specific validation.</li></ul><p>Java records work well as DTOs.</p>`],
+["B",B,"What does @Valid do on a @RequestBody?",`<p>Triggers Bean Validation on the DTO (<code>@NotNull</code>, <code>@Positive</code>, <code>@NotEmpty</code>, <code>@Valid</code> on nested lists). Failures throw <code>MethodArgumentNotValidException</code>, which you map to 400.</p>`],
+["B",I,"Write a CreateOrderRequest DTO with validation.",`<pre><code>public record CreateOrderRequest(
+  @NotNull Long customerId,
+  @NotEmpty List&lt;@Valid Item&gt; items) {
+  public record Item(
+    @NotNull Long productId,
+    @Positive int quantity) {}
+}</code></pre>`],
+["B",I,"How should createOrder return 201 with a Location header?",`<pre><code>@PostMapping
+public ResponseEntity&lt;OrderResponse&gt; create(
+    @Valid @RequestBody CreateOrderRequest req) {
+  OrderResponse o = orderService.createOrder(req);
+  URI uri = ServletUriComponentsBuilder.fromCurrentRequest()
+      .path("/{id}").buildAndExpand(o.id()).toUri();
+  return ResponseEntity.created(uri).body(o);
+}</code></pre>`],
+["B",I,"What does a GlobalExceptionHandler do?",`<p>A <code>@RestControllerAdvice</code> class with <code>@ExceptionHandler</code> methods that map exceptions to consistent HTTP responses – e.g. OrderNotFoundException → 404, validation → 400, InvalidStateTransition → 409, everything else → 500 without leaking stack traces.</p>`],
+["B",I,"Why prefer constructor injection in the controller?",`<p>Dependencies are explicit and can be <code>final</code>, the class is easy to unit test without Spring, and circular dependencies surface early. With one constructor, no <code>@Autowired</code> is needed.</p>`],
+["B",A,"How would you make POST /orders safe to retry?",`<p>Accept an <code>Idempotency-Key</code> header, store the key with the result, and on a repeated key return the original response instead of creating a duplicate order. Back it with a unique constraint.</p>`],
+["B",A,"How do you handle concurrent updates to the same order?",`<p>Optimistic locking with JPA <code>@Version</code>; expose it as an <code>ETag</code> and require <code>If-Match</code> on PATCH. On mismatch return <b>412 Precondition Failed</b> (or 409).</p>`],
+["B",I,"How do you generate OpenAPI docs from Spring Boot?",`<p>Add <code>springdoc-openapi-starter-webmvc-ui</code>. It serves <code>/v3/api-docs</code> and Swagger UI at <code>/swagger-ui.html</code>. In API-first, compare the generated spec with the agreed one in CI.</p>`],
+
+// Testing
+["T",B,"What are happy path and sad path tests?",`<p>Happy path: valid input, expected success. Sad path: invalid input, missing auth, not found, conflicts and failures – checking the API fails correctly with the right status and error body.</p>`],
+["T",B,"List the expected status codes for the order API test scenarios.",`<table><tr><td>Create order</td><td>201</td></tr><tr><td>Retrieve order</td><td>200</td></tr><tr><td>Missing mandatory field</td><td>400</td></tr><tr><td>Invalid data</td><td>400</td></tr><tr><td>Order not found</td><td>404</td></tr><tr><td>Unauthenticated</td><td>401</td></tr><tr><td>Insufficient permission</td><td>403</td></tr><tr><td>Unexpected error</td><td>500</td></tr></table>`],
+["T",I,"What does MockMvc test, and how does it differ from @SpringBootTest with a real port?",`<p>MockMvc exercises the web layer (mapping, validation, serialization, security filters) without a real HTTP server; with <code>@WebMvcTest</code> it loads only the web slice and you mock the service. <code>@SpringBootTest(webEnvironment=RANDOM_PORT)</code> starts the full app for end-to-end tests with REST Assured or TestRestTemplate.</p>`],
+["T",I,"Write a sad-path test for a missing customerId.",`<pre><code>mockMvc.perform(post("/api/v1/orders")
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("{\\"items\\": []}"))
+  .andExpect(status().isBadRequest());</code></pre><p>Better still, also assert the error body, e.g. <code>jsonPath("$.errors[0].field").value("customerId")</code>.</p>`],
+["T",B,"Name testing tools useful for APIs.",`<p>JUnit 5, Mockito, Spring MockMvc, REST Assured, Postman/Newman, cURL – plus Testcontainers for real databases and WireMock for downstream services.</p>`],
+["T",I,"How do you test secured endpoints?",`<p>Use spring-security-test: <code>.with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_orders.read")))</code>. Test with no token (401), wrong scope (403) and correct scope (200).</p>`],
+["T",A,"What is contract testing and why use it?",`<p>Verifying that provider and consumers agree on the contract (Spring Cloud Contract, Pact, or spec validation). It catches breaking changes before deployment without full end-to-end environments.</p>`],
+["T",A,"What belongs in the test pyramid for this service?",`<p>Many unit tests (service rules, state transitions), fewer slice tests (MockMvc, @DataJpaTest), a smaller set of integration tests (Testcontainers) and a handful of end-to-end smoke tests after deployment.</p>`],
+
+// Security
+["J",B,"What three security areas does the course identify?",`<p><b>Encryption</b> (TLS in transit, protecting data at rest), <b>identity</b> (who is calling – authentication), and <b>access control</b> (what they may do – authorization).</p>`],
+["J",B,"Authentication vs authorization?",`<p>Authentication establishes <b>who</b> the caller is. Authorization decides <b>what</b> the caller is allowed to do.</p>`],
+["J",B,"Describe the typical token-based request flow.",`<ol><li>Client authenticates with an authorization server.</li><li>It issues an access token (JWT).</li><li>Client calls the API with <code>Authorization: Bearer &lt;token&gt;</code>.</li><li>API validates the token.</li><li>API checks permissions.</li><li>API returns the resource or 401/403.</li></ol>`],
+["J",B,"What is a JWT made of?",`<p>Three Base64URL parts separated by dots: header (alg, kid), payload (claims such as <code>sub</code>, <code>iss</code>, <code>aud</code>, <code>exp</code>, <code>scope</code>) and signature. The payload is encoded, <b>not encrypted</b> – never put secrets in it.</p>`],
+["J",I,"What must the API validate on every JWT?",`<p>Signature (against the issuer's JWKS public keys), algorithm, <code>iss</code>, <code>aud</code>, <code>exp</code>/<code>nbf</code>, and required scopes or roles. Spring's resource server does signature and expiry; add issuer and audience validators.</p>`],
+["J",I,"Explain the given Spring Security configuration.",`<ul><li>CSRF disabled – acceptable for stateless bearer-token APIs.</li><li><code>/public/**</code> open to all.</li><li>GET orders needs <code>SCOPE_orders.read</code>; POST needs <code>SCOPE_orders.write</code>.</li><li>Everything else requires authentication.</li><li><code>oauth2ResourceServer().jwt()</code> validates bearer JWTs.</li></ul>`],
+["J",I,"Why does Spring use the SCOPE_ prefix?",`<p>The default <code>JwtGrantedAuthoritiesConverter</code> maps each value in the <code>scope</code>/<code>scp</code> claim to an authority prefixed with <code>SCOPE_</code>. You can customise the claim name and prefix, e.g. to map Keycloak or Azure AD roles.</p>`],
+["J",A,"What is resource-level authorization and why is it needed?",`<p>Checking that the caller may act on <b>this specific</b> record – e.g. a customer can only read their own orders. Scope checks alone allow any token with <code>orders.read</code> to read anyone's order (a BOLA/IDOR flaw, #1 in OWASP API Top 10). Enforce with <code>@PreAuthorize</code> or a service check comparing <code>jwt.sub</code> to the order's customer.</p>`],
+["J",I,"What production hardening does the course recommend for JWT?",`<p>HTTPS everywhere, validate issuer and audience, keep access tokens short-lived, use refresh tokens properly, and check permissions at the resource level.</p>`],
+["J",A,"How would service-to-service calls be secured?",`<p>OAuth 2.0 client-credentials grant: each service gets its own client ID and scopes, obtains tokens from the authorization server, and calls with bearer tokens. Optionally add mTLS in the service mesh.</p>`],
+["J",A,"Name other API security controls beyond JWT.",`<p>Rate limiting and throttling (API gateway), input validation, payload size limits, CORS policy, secrets in a vault, audit logging, security headers, dependency scanning, and avoiding sensitive data in URLs and logs.</p>`],
+
+// CI/CD
+["D",B,"Distinguish continuous integration, continuous delivery and continuous deployment.",`<ul><li><b>CI</b> – every commit triggers build, tests and quality checks.</li><li><b>Continuous delivery</b> – every good build is packaged and releasable; production release may need approval.</li><li><b>Continuous deployment</b> – every good build goes to production automatically, with smoke tests, health checks and rollback.</li></ul>`],
+["D",I,"List the stages of an enterprise pipeline for a Spring Boot service.",`<p>Checkout → Maven build → unit tests (JUnit, Mockito) → quality (SonarQube) → security scanning (dependencies, vulnerabilities) → package JAR / Docker image → deploy (AWS) → API smoke tests → rollback on failure.</p>`],
+["D",B,"What do mvn clean test and mvn package do?",`<p><code>clean test</code> deletes the target folder, compiles and runs unit tests. <code>package</code> compiles, runs tests and builds the JAR. In CI, <code>mvn -B clean verify</code> also runs integration tests.</p>`],
+["D",B,"What is blue-green deployment?",`<p>Blue is live; deploy the new version to Green, test it, switch traffic to Green, and keep Blue ready for instant rollback. It reduces downtime and deployment risk.</p>`],
+["D",I,"Blue-green vs canary vs rolling?",`<ul><li><b>Blue-green</b> – two full environments, instant switch.</li><li><b>Canary</b> – route a small percentage of traffic to the new version, watch metrics, then expand.</li><li><b>Rolling</b> – replace instances gradually; cheaper, slower rollback.</li></ul>`],
+["D",I,"What are smoke tests and health checks?",`<p>Smoke tests are a few quick calls proving key endpoints work after deploy. Health checks (Spring Actuator <code>/actuator/health</code>, liveness/readiness) tell the load balancer or Kubernetes whether an instance should get traffic.</p>`],
+["D",A,"What is the hardest part of blue-green with a shared database?",`<p>Schema changes. Both versions may run against the same database, so migrations must be backward compatible (expand-and-contract): add new columns first, deploy, migrate data, and remove old columns only in a later release.</p>`],
+
+// Versioning
+["V",B,"What is the instructor's main rule for changing an existing API?",`<p><b>“First, do no harm.”</b> Hundreds of applications may depend on it; a small change can break many consumers.</p>`],
+["V",B,"State the three rules for backward compatibility.",`<ol><li><b>Take nothing away</b> – never remove endpoints or fields.</li><li><b>Do not redefine</b> – never change existing meaning (e.g. customerId → accountId).</li><li><b>Additions must be optional</b> – new fields must not become mandatory.</li></ol>`],
+["V",I,"Is adding trackingNumber to the response safe? Is adding a mandatory request field safe?",`<p>Adding an optional response field is generally safe for consumers that ignore unknown properties (tolerant reader). Making a new request field mandatory breaks every existing client that does not send it.</p>`],
+["V",I,"Give examples of breaking changes.",`<p>Removing or renaming a field or endpoint, changing a type (number → string), changing meaning or units, making an optional field required, adding new enum values clients do not handle, changing status codes or error formats, tightening validation.</p>`],
+["V",B,"Explain side-by-side releases.",`<p>Run multiple versions at once (<code>/api/v1/orders</code>, <code>/api/v2/orders</code>). Consumers migrate at their own pace, existing integrations keep working and migration is planned independently.</p>`],
+["V",B,"Explain overwriting releases.",`<p>Update the existing API in place <b>without</b> changing its external contract – performance improvements, defect fixes, query optimisation. The course cites AWS S3 as an example of long-term compatibility.</p>`],
+["V",I,"Compare URI, header and media-type versioning.",`<ul><li><b>URI</b> – <code>/v2/orders</code>; visible and simple to route and cache.</li><li><b>Header</b> – <code>X-API-Version: 2</code>; cleaner URIs, less visible.</li><li><b>Media type</b> – <code>Accept: application/vnd.company.order.v2+json</code>; most RESTful, hardest for clients.</li></ul>`],
+["V",I,"What is regression testing in API maintenance?",`<p>Keep and run every existing test on each change, add tests for new features, and verify backward compatibility. v2's suite includes all v1 regression tests plus new tracking and validation tests.</p>`],
+["V",I,"What must be rolled back if a deployment fails?",`<p>The application, database migrations, configuration and infrastructure – and old and new versions must stay compatible during the switch. A migration must not destroy data the previous version needs.</p>`],
+["V",A,"How does Jackson configuration affect compatibility?",`<p>Clients should set <code>FAIL_ON_UNKNOWN_PROPERTIES=false</code> (Spring Boot's default) so new response fields do not break them. On the server, be deliberate about strictness for unknown request fields and about null/absent handling.</p>`],
+
+// Retirement
+["R",B,"What steps does the course recommend before retiring an API?",`<ul><li>Give consumers advance notice.</li><li>Publish interface and design documentation.</li><li>Consider releasing the implementation as open source.</li><li>Provide a way to recover customer data.</li><li>Provide migration guidance.</li><li>Eventually shut it down and return <b>410 Gone</b>.</li></ul>`],
+["R",B,"404 vs 410?",`<p><b>404 Not Found</b> – the resource cannot be found (may never have existed or may return). <b>410 Gone</b> – intentionally and permanently removed.</p>`],
+["R",I,"What should a 410 response body contain?",`<pre><code>{
+  "error": "API_RETIRED",
+  "message": "This API has been permanently retired.",
+  "migrationGuide": "https://example.com/migration",
+  "dataRecovery": "https://example.com/export"
+}</code></pre>`],
+["R",I,"When should you NOT return 410?",`<p>While the migration period is still active. During deprecation the API keeps working; signal it with <code>Deprecation</code> and <code>Sunset</code> headers, docs and direct communication.</p>`],
+["R",A,"How do you know when it is safe to shut down v1?",`<p>Track usage per client (API gateway analytics, client IDs in tokens), contact remaining consumers, agree on a sunset date, monitor traffic falling to near zero, and have a fallback plan before switching to 410.</p>`],
+
+// Scenarios
+["X",I,"A customer tries to cancel a SHIPPED order. What should the API return?",`<p><b>409 Conflict</b> with a clear error body, e.g. <code>ORDER_NOT_CANCELLABLE</code> and the current status. It is not 400 (request is well formed) or 403 (permission is fine) – it is a state conflict.</p>`],
+["X",I,"A customer requests GET /orders/1002, which belongs to another customer. 403 or 404?",`<p>Many teams return <b>404</b> to avoid revealing that the order exists; 403 is also defensible. Be consistent and document the choice. The key point is that the resource-level check must happen.</p>`],
+["X",A,"The business wants to rename customerId to accountId. How do you handle it?",`<p>That redefines meaning, so it breaks rule 2. Options: add <code>accountId</code> as a new optional field while keeping <code>customerId</code>; or introduce <code>/v2</code> with the new model, run side by side, announce deprecation of v1 with a sunset date, and retire v1 later with 410.</p>`],
+["X",A,"Order creation must reserve stock and take payment from other services. How should the API respond?",`<p>Either orchestrate synchronously (simple, but slow and fragile), or accept the order as NEW, return <b>201</b> (or 202 with a status URL), and run a saga via events (Kafka) to reserve stock and confirm payment, moving the order to CONFIRMED or CANCELLED with compensating actions.</p>`],
+["X",A,"Design the error format for the whole API.",`<p>Use Problem Details consistently: <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code>, plus a machine-readable <code>code</code>, field <code>errors[]</code> and a <code>traceId</code> for support. Never expose stack traces or SQL.</p>`],
+["X",I,"How would you design GET /orders for an admin dashboard?",`<p><code>GET /api/v1/orders?status=CONFIRMED&amp;customerId=101&amp;from=2026-01-01&amp;page=0&amp;size=50&amp;sort=createdAt,desc</code>, restricted to an admin scope, returning paged results with metadata and a capped page size.</p>`],
+["X",A,"Your v2 deployment failed in production. Walk through the response.",`<ol><li>Switch traffic back to Blue (or roll back the release).</li><li>Confirm health checks and smoke tests pass on the old version.</li><li>Verify the database is still compatible (expand-only migration).</li><li>Communicate status to consumers.</li><li>Find the root cause, add a regression test, redeploy.</li></ol>`],
+["X",I,"What would you put in an API design review checklist?",`<p>Business problem and consumers identified; stories and state diagram written; OpenAPI contract reviewed; naming, methods and status codes consistent; error format, paging, validation defined; authentication, scopes and resource checks; happy/sad path tests; CI/CD, smoke tests and rollback; compatibility and versioning plan; retirement plan.</p>`],
+["X",A,"How do you prevent one client from overloading the order API?",`<p>Rate limiting per client at the API gateway (AWS API Gateway usage plans, Spring Cloud Gateway, Bucket4j). Return <b>429 Too Many Requests</b> with <code>Retry-After</code>. Add timeouts, circuit breakers (Resilience4j) and bulkheads for downstream calls.</p>`],
+["X",I,"What observability should a production API have?",`<p>Structured logs with correlation/trace IDs, metrics (Micrometer: latency, error rate, throughput per endpoint), distributed tracing (OpenTelemetry), health endpoints and alerts on SLOs.</p>`],
+["X",B,"Summarise the key lessons of the course in one breath.",`<p>Design around business problems; design before implementing; use stories and diagrams; sketch then prototype; build consistently; test success and failure; separate identity from access control; automate testing and deployment; never break consumers unnecessarily; retire APIs responsibly.</p>`]
+];
+
+const K="apiPracticeKnown.v1";
+let known=new Set();
+try{known=new Set(JSON.parse(localStorage.getItem(K)||"[]"))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify([...known]))}catch(e){}};
+const items=Q.map((x,i)=>({id:"q"+(i+1),n:i+1,s:x[0],l:x[1],q:x[2],a:x[3]}));
+let sec="",allOpen=false;
+
+const chips=document.getElementById("chips");
+chips.innerHTML=[["","All topics"],...Object.entries(S)].map(([k,v])=>`<button class="chip" data-s="${k}" aria-pressed="${k===sec}">${v}</button>`).join("");
+chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;sec=b.dataset.s;chips.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.s===sec));render()});
+
+const $=id=>document.getElementById(id);
+const strip=h=>h.replace(/<[^>]+>/g," ").toLowerCase();
+function filtered(){
+  const t=$("q").value.trim().toLowerCase(),lv=$("lvl").value,st=$("st").value;
+  return items.filter(x=>(!sec||x.s===sec)&&(!lv||x.l===lv)&&(!st||(st==="known")===known.has(x.id))&&(!t||x.q.toLowerCase().includes(t)||strip(x.a).includes(t)));
+}
+function stats(n){
+  $("sTotal").textContent=items.length;$("sKnown").textContent=known.size;$("sShown").textContent=n;
+  $("bar").style.width=(known.size/items.length*100)+"%";
+}
+function render(){
+  const f=filtered();stats(f.length);
+  if(!f.length){$("list").innerHTML='<p class="empty">No questions match these filters.</p>';return}
+  let html="",last="";
+  for(const x of f){
+    if(x.s!==last){last=x.s;const c=f.filter(y=>y.s===x.s).length;html+=`<h2 class="sec">${S[x.s]}<small>${c} question${c>1?"s":""}</small></h2>`}
+    const k=known.has(x.id);
+    html+=`<article class="card${allOpen?" open":""}${k?" known":""}" data-id="${x.id}">
+      <button class="qh" aria-expanded="${allOpen}"><span class="num">Q${x.n}</span><span><span class="qt">${x.q}</span><span class="tags"><span class="tag">${x.l}</span><span class="tag">${S[x.s]}</span></span></span></button>
+      <div class="ans">${x.a}</div>
+      <div class="acts"><button class="mini" data-act="toggle">${allOpen?"Hide answer":"Show answer"}</button><button class="mini${k?" on":""}" data-act="known">${k?"Known ✓":"Mark as known"}</button></div>
+    </article>`;
+  }
+  $("list").innerHTML=html;
+}
+$("list").addEventListener("click",e=>{
+  const card=e.target.closest(".card");if(!card)return;
+  const act=e.target.closest("[data-act]")?.dataset.act||(e.target.closest(".qh")?"toggle":"");
+  if(act==="toggle"){const o=card.classList.toggle("open");card.querySelector(".qh").setAttribute("aria-expanded",o);card.querySelector('[data-act=toggle]').textContent=o?"Hide answer":"Show answer"}
+  if(act==="known"){const id=card.dataset.id;known.has(id)?known.delete(id):known.add(id);save();const k=known.has(id);card.classList.toggle("known",k);const b=card.querySelector('[data-act=known]');b.classList.toggle("on",k);b.textContent=k?"Known ✓":"Mark as known";stats(filtered().length)}
+});
+["q","lvl","st"].forEach(id=>$(id).addEventListener("input",render));
+$("toggleAll").addEventListener("click",()=>{allOpen=!allOpen;$("toggleAll").textContent=allOpen?"Hide all answers":"Show all answers";render()});
+const confirmBox={armed:false};
+$("reset").addEventListener("click",()=>{
+  if(!confirmBox.armed){confirmBox.armed=true;$("reset").textContent="Tap again to confirm";setTimeout(()=>{confirmBox.armed=false;$("reset").textContent="Reset progress"},3000);return}
+  known.clear();save();confirmBox.armed=false;$("reset").textContent="Reset progress";render();
+});
+
+// Quiz
+let cur=null;
+function pick(){
+  let pool=filtered().filter(x=>!known.has(x.id));
+  if(!pool.length)pool=filtered();
+  if(!pool.length)return null;
+  let c;do{c=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&c===cur);
+  return c;
+}
+function showQ(){
+  cur=pick();const qz=$("qz");qz.classList.remove("rev");
+  if(!cur){$("qMeta").textContent="";$("qQ").textContent="No questions match the current filters.";$("qA").innerHTML="";return}
+  const left=filtered().filter(x=>!known.has(x.id)).length;
+  $("qMeta").textContent=`Q${cur.n} · ${S[cur.s]} · ${cur.l} · ${left} not yet known in this view`;
+  $("qQ").textContent=cur.q;$("qA").innerHTML=cur.a;$("qRev").textContent="Reveal answer";
+}
+$("quizBtn").addEventListener("click",()=>{$("ov").classList.add("show");showQ();$("qRev").focus()});
+$("qRev").addEventListener("click",()=>{$("qz").classList.toggle("rev");$("qRev").textContent=$("qz").classList.contains("rev")?"Hide answer":"Reveal answer"});
+$("qNext").addEventListener("click",showQ);
+$("qKnow").addEventListener("click",()=>{if(cur){known.add(cur.id);save();render()}showQ()});
+const close=()=>{$("ov").classList.remove("show");$("quizBtn").focus()};
+$("qClose").addEventListener("click",close);
+$("ov").addEventListener("click",e=>{if(e.target.id==="ov")close()});
+document.addEventListener("keydown",e=>{
+  if(!$("ov").classList.contains("show"))return;
+  if(e.key==="Escape")close();
+  else if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();$("qRev").click()}
+  else if(e.key==="ArrowRight")showQ();
+});
+
+render();
+$("list").insertAdjacentHTML("afterend",`<div style="max-width:1000px;margin:0 auto;padding:0 max(5vw,16px) 40px"><p class="note">Based on the API Design Masterclass notes (API Design Foundations course). Spring Boot, security and scenario answers extend the course with common industry practice. Progress is saved in this browser only.</p></div>`);
+}
+</script>
+</body>
+</html>
